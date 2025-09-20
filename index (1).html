@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>مسابقة اليوم الوطني</title>
+<style>
+  :root { --green:#0f7b57; --mint:#e9f6f1; --dark:#0a3c2c; --danger:#b91c1c;
+          --team1:#0ea5e9; --team2:#f59e0b; --team3:#a78bfa; --team4:#ef4444; }
+  *{box-sizing:border-box}
+  body{font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", Arial, sans-serif; background:var(--mint); color:#111; margin:0; min-height:100vh; position:relative}
+  .watermark{ position:fixed; inset:0; pointer-events:none; opacity:.06;
+    background-repeat:no-repeat; background-position:center; background-size:min(50vw,50vh); filter:contrast(1.1) saturate(0.9); }
+  .container{max-width:980px; margin:0 auto; padding:20px; position:relative}
+  .card{background:#fff; border-radius:18px; box-shadow:0 8px 24px rgba(0,0,0,.08); padding:24px}
+  h1{margin:0 0 10px; font-size:clamp(22px,4vw,34px); color:var(--dark)}
+  h2{margin:8px 0 0}
+  .subtitle{color:#333; margin:6px 0 18px; font-size:clamp(14px,2.2vw,18px)}
+  .badge{display:inline-block; background:var(--green); color:#fff; padding:6px 10px; border-radius:999px; font-size:12px}
+  .btn{cursor:pointer; border:none; border-radius:12px; padding:12px 16px; font-size:16px; background:var(--green); color:#fff}
+  .btn.secondary{background:#e6f1ee; color:var(--dark)}
+  .btn.ghost{background:transparent; border:1px solid #cfe8e0; color:var(--dark)}
+  .btn:disabled{opacity:.5; cursor:not-allowed}
+  .input{padding:10px 12px; border:1px solid #d1e7df; border-radius:10px; background:#fff; outline:none}
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .options{display:grid; gap:10px; margin-top:14px}
+  .opt{background:#f4f9f7; border:2px solid transparent; padding:12px; border-radius:12px; cursor:pointer; transition:transform .05s}
+  .opt:hover{border-color:#bfe3d7}
+  .opt.selected{border-color:var(--green); background:#e9f6f1}
+  .opt.correct{border-color:#16a34a; animation:pop .15s ease}
+  .opt.wrong{border-color:#b91c1c; animation:shake .2s ease}
+  @keyframes shake{0%{transform:translateX(0)} 25%{transform:translateX(-2px)} 50%{transform:translateX(2px)} 75%{transform:translateX(-1px)} 100%{transform:translateX(0)}}
+  @keyframes pop{from{transform:scale(.98)} to{transform:scale(1)}}
+  .toolbar{display:flex; gap:10px; justify-content:space-between; align-items:center; margin-top:18px; flex-wrap:wrap}
+  .progress{height:10px; background:#e6f1ee; border-radius:999px; overflow:hidden}
+  .bar{height:100%; width:0; background:linear-gradient(90deg, #15a05c, #3cd29a)}
+  .timer{font-weight:bold; color:var(--dark)}
+  .muted{color:#777; font-size:13px}
+  .scoreboard{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+  .team{background:#f9fafb; border:1px solid #e5e7eb; border-radius:12px; padding:10px 14px}
+  .team strong{font-size:16px}
+  .team .controls{display:flex; gap:4px; margin-top:6px}
+  .ayah{background:#f6fffb; border-right:4px solid var(--green); padding:12px; border-radius:10px; margin:10px 0}
+  .hint{background:#fff9e6; border:1px dashed #e7c24b; padding:10px 12px; border-radius:10px; margin-top:10px; font-size:14px}
+  .pill{display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; margin-inline-start:6px}
+  .pill.t1{background:color-mix(in oklab, var(--team1) 20%, white); border:1px solid var(--team1)}
+  .pill.t2{background:color-mix(in oklab, var(--team2) 20%, white); border:1px solid var(--team2)}
+  .pill.t3{background:color-mix(in oklab, var(--team3) 20%, white); border:1px solid var(--team3)}
+  .pill.t4{background:color-mix(in oklab, var(--team4) 20%, white); border:1px solid var(--team4)}
+  .group{background:#f4f8ff; border:1px solid #dbe8ff; padding:12px 14px; border-radius:12px; line-height:1.9; margin:10px 0}
+  .group strong{color:#0b4c8c}
+</style>
+</head>
+<body>
+  <div class="watermark" id="watermark"></div>
+  <div class="container">
+    <div class="card" id="screen-setup">
+      <span class="badge">إعداد المسابقة</span>
+      <h1>مسابقة اليوم الوطني</h1>
+      <div class="group">
+        <strong>إعداد المجموعة:</strong><br>
+        إيثار الشمراني – صبا محجب – حنان السلمي – جوان الحربي – جوري القرني – لمار الصبحي
+      </div>
+      <p class="subtitle">اختاري الوضع، الموقّت، والصوت. يمكن رفع شعار ليظهر كخلفية شفافة.</p>
+      <div class="row" style="align-items:flex-end">
+        <div class="card" style="flex:1; min-width:260px; padding:16px">
+          <h3 style="margin:0 0 8px">الوضع</h3>
+          <label><input type="radio" name="mode" value="solo" checked> فردي (تصحيح تلقائي)</label><br>
+          <label><input type="radio" name="mode" value="teams"> فرق (لوحة نقاط)</label>
+          <div id="teamsArea" style="display:none; margin-top:10px">
+            <div class="scoreboard" id="teamInputs">
+              <div class="team"><strong>الفريق 1</strong><span class="pill t1">أزرق</span><br><input class="input" value="فريق 1"></div>
+              <div class="team"><strong>الفريق 2</strong><span class="pill t2">برتقالي</span><br><input class="input" value="فريق 2"></div>
+              <div class="team"><strong>الفريق 3</strong><span class="pill t3">بنفسجي</span><br><input class="input" value="فريق 3"></div>
+              <div class="team"><strong>الفريق 4</strong><span class="pill t4">أحمر</span><br><input class="input" value="فريق 4"></div>
+            </div>
+            <p class="muted">يمكنك ترك فريقين فقط أو تعديل الأسماء.</p>
+          </div>
+        </div>
+
+        <div class="card" style="flex:1; min-width:260px; padding:16px">
+          <h3 style="margin:0 0 8px">الوقت والصوت</h3>
+          <div class="row">
+            <label>مؤقّت السؤال (ثوانٍ): <input id="secs" class="input" type="number" value="30" min="10" max="120" style="width:90px"></label>
+          </div>
+          <div class="row">
+            <label><input type="checkbox" id="enableSound" checked> تفعيل الصوت</label>
+            <button class="btn ghost" id="btnTestSound">جرّب الصوت</button>
+          </div>
+        </div>
+
+        <div class="card" style="flex:1; min-width:260px; padding:16px">
+          <h3 style="margin:0 0 8px">الشعار/الخلفية</h3>
+          <input id="logoInput" class="input" type="file" accept="image/*">
+          <p class="muted">ارفع صورة شعار اليوم الوطني أو شعار المدرسة، سيظهر كخلفية شفافة.</p>
+        </div>
+      </div>
+
+      <div class="hint">تلميح: في وضع الفرق امنح نقاطًا للفريق الذي يجيب أسرع وصحيحًا.</div>
+      <div class="row" style="margin-top:12px; justify-content:space-between">
+        <button class="btn" id="btnGo">ابدأ</button>
+        <a class="btn ghost" href="#how">طريقة الاستخدام</a>
+      </div>
+    </div>
+
+    <div class="card" id="screen-quiz" style="display:none">
+      <div class="row">
+        <div class="badge" id="qIndex">السؤال 1 / 20</div>
+        <div class="progress" style="flex:1;min-width:200px"><div class="bar" id="bar"></div></div>
+        <div class="timer" id="timer">00:30</div>
+      </div>
+      <h2 id="question" style="margin-top:14px"></h2>
+      <div id="options" class="options"></div>
+      <div class="toolbar">
+        <div class="row">
+          <button class="btn secondary" id="btnPrev">السابق</button>
+          <button class="btn" id="btnNext">التالي</button>
+        </div>
+        <button class="btn" id="btnSubmit">إنهاء وإظهار النتيجة</button>
+      </div>
+      <p class="muted" id="manualNote" style="display:none">⚠️ هذا السؤال اختياري لا يُحسب تلقائيًا (يُحدَّد حسب السنة الحالية).</p>
+
+      <div id="teamsPanel" style="display:none; margin-top:14px">
+        <h3>لوحة نقاط الفرق</h3>
+        <div class="scoreboard" id="scoreboard"></div>
+        <p class="muted">بعد انتهاء السؤال، امنح النقطة للفريق الذي أجاب صحيحًا بالضغط على (+).</p>
+      </div>
+    </div>
+
+    <div class="card" id="screen-result" style="display:none">
+      <h1>النتيجة</h1>
+      <p id="scoreText" class="subtitle"></p>
+      <div id="review"></div>
+      <div class="toolbar">
+        <button class="btn" id="btnRetry">إعادة</button>
+        <a class="btn ghost" id="btnDownload">تحميل ملف النتائج (CSV)</a>
+      </div>
+      <p class="muted">نصيحة: استخدم المؤقّت وامنح نقاط سرعة للإثارة.</p>
+    </div>
+
+    <div id="how" class="card" style="margin-top:18px">
+      <h2>طريقة الاستخدام</h2>
+      <ol>
+        <li>اختيار <strong>فردي</strong> أو <strong>فرق</strong> وتحديد مدة السؤال.</li>
+        <li>تفعيل الصوت (اختياري) ورفع شعار كخلفية شفافة (اختياري).</li>
+        <li>ابدأ المسابقة – سترين صوتًا/مؤثرًا عند اختيار إجابة صحيحة/خاطئة وعند انتهاء الوقت.</li>
+        <li>في وضع الفرق: امنح النقاط من لوحة النقاط أسفل الأسئلة.</li>
+        <li>عند الإنهاء: تظهر النتيجة ومراجعة الأسئلة ويمكن تنزيل ملف CSV.</li>
+      </ol>
+    </div>
+  </div>
+
+<script>
+// ====== الأسئلة ======
+const questions = [
+  {q:"1) مَن مؤسس المملكة العربية السعودية؟", opts:["أ) الملك فيصل بن عبدالعزيز","ب) الملك عبدالعزيز بن عبدالرحمن آل سعود","ج) الملك سعود بن عبدالعزيز"], answer:1},
+  {q:"2) متى تم إعلان توحيد المملكة باسم \\\"المملكة العربية السعودية\\\"؟", opts:["أ) 1351هـ / 1932م","ب) 1329هـ / 1911م","ج) 1373هـ / 1953م"], answer:0},
+  {q:"3) متى نحتفل باليوم الوطني؟", opts:["أ) 1 شوال","ب) 23 سبتمبر","ج) 15 يناير"], answer:1},
+  {q:"4) ما عاصمة المملكة؟", opts:["أ) مكة المكرمة","ب) الرياض","ج) جدة"], answer:1},
+  {q:"5) في أي عام تم فتح الرياض على يد الملك عبدالعزيز؟", opts:["أ) 1319هـ / 1902م","ب) 1343هـ / 1924م","ج) 1370هـ / 1951م"], answer:0},
+  {q:"6) ما لون علم المملكة وما المكتوب عليه؟", opts:["أ) أبيض وعليه النخلة","ب) أخضر وعليه الشهادتان","ج) أخضر وعليه اسم المملكة فقط"], answer:1},
+  {q:"7) ما شعار الدولة السعودية؟", opts:["أ) سيف واحد","ب) نخلة فقط","ج) سيفان متقاطعان ونخلة"], answer:2},
+  {q:"8) مَن كاتب كلمات النشيد الوطني السعودي؟", opts:["أ) إبراهيم خفاجي","ب) محمد عبده","ج) طارق عبدالحكيم"], answer:0},
+  {q:"9) كم عدد المناطق الإدارية في المملكة؟", opts:["أ) 10","ب) 13","ج) 15"], answer:1},
+  {q:"10) أين تقع المملكة جغرافيًا؟", opts:["أ) شمال إفريقيا","ب) جنوب شرق آسيا","ج) جنوب غرب آسيا"], answer:2},
+  {q:"11) ما المساحة التقريبية للمملكة؟", opts:["أ) 1,000,000 كم²","ب) 2,250,000 كم²","ج) 3,000,000 كم²"], answer:1},
+  {q:"12) ما المدينتان المقدستان اللتان تحتضنهما المملكة؟", opts:["أ) مكة المكرمة والمدينة المنورة","ب) مكة المكرمة والطائف","ج) المدينة المنورة وجدة"], answer:0},
+  {q:"13) ترتيب ملوك المملكة بعد المؤسس بدأ بـ…", opts:["أ) فيصل ثم خالد","ب) سعود ثم فيصل ثم خالد ثم فهد ثم عبدالله ثم سلمان","ج) خالد ثم فهد"], answer:1},
+  {q:"14) متى تأسست وزارة الداخلية السعودية؟", opts:["أ) 1350هـ","ب) 1350هـ تقريبًا/1931م","ج) 1400هـ"], answer:1},
+  {q:"15) اليوم الوطني يوحّدنا حول قيم…", opts:["أ) الرفاه فقط","ب) الدين والولاء والأمن والتنمية","ج) الترفيه فقط"], answer:1},
+  {q:"16) هل تحتوي الراية السعودية على سيف؟", opts:["صح","خطأ"], answer:0},
+  {q:"17) مَن أول من بايع الملك عبدالعزيز بعد دخول الرياض؟", opts:["أ) أهل القصيم","ب) أهالي الرياض ورجالاتها","ج) أهالي جدة"], answer:1},
+  {q:"18) ما الجهة التي تُعنى بالأمن السيبراني؟", opts:["أ) وزارة الإعلام","ب) الهيئة الوطنية للأمن السيبراني","ج) وزارة الرياضة"], answer:1},
+  {q:"19) ما المنظمة الإقليمية التي تعد المملكة عضوًا مؤسسًا فيها؟", opts:["أ) الاتحاد الإفريقي","ب) مجلس التعاون لدول الخليج العربية","ج) الاتحاد الأوروبي"], answer:1},
+  {q:"20) اليوم الوطني رقم (؟) لهذا العام", opts:["سؤال اختياري يُحدده المقدم حسب السنة الحالية"], answer:null, optional:true}
+];
+
+// ====== الحالة العامة ======
+let mode = 'solo';
+let secs = 30;
+let current = 0;
+const answers = new Array(questions.length).fill(null);
+let timerId = null;
+let left = secs;
+let teams = []; // [{name, score}]
+let soundOn = true;
+
+// عناصر
+const setup = document.getElementById('screen-setup');
+const quiz = document.getElementById('screen-quiz');
+const result = document.getElementById('screen-result');
+const qIndex = document.getElementById('qIndex');
+const qEl = document.getElementById('question');
+const optsEl = document.getElementById('options');
+const bar = document.getElementById('bar');
+const timerEl = document.getElementById('timer');
+const btnPrev = document.getElementById('btnPrev');
+const btnNext = document.getElementById('btnNext');
+const btnSubmit = document.getElementById('btnSubmit');
+const manualNote = document.getElementById('manualNote');
+const enableSound = document.getElementById('enableSound');
+
+// ====== الشعار / الخلفية ======
+const watermark = document.getElementById('watermark');
+const logoInput = document.getElementById('logoInput');
+logoInput.addEventListener('change', (e)=>{
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const url = URL.createObjectURL(file);
+  watermark.style.backgroundImage = `url('${url}')`;
+});
+
+// ====== الصوت (WebAudio) ======
+let audioCtx;
+function ensureAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+function beep({type='end', vol=0.2, dur=0.25}={}){
+  if(!soundOn) return;
+  ensureAudio();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  let freq = 700;
+  if(type==='end'){ freq = 500; dur=0.4; }
+  if(type==='correct'){ freq = 900; }
+  if(type==='wrong'){ freq = 250; }
+  o.type = 'sine';
+  o.frequency.value = freq;
+  g.gain.value = 0.0001;
+  const now = audioCtx.currentTime;
+  g.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.start();
+  o.stop(now + dur);
+}
+document.getElementById('btnTestSound').onclick = ()=>{ beep({type:'correct'}); };
+enableSound.onchange = ()=>{ soundOn = enableSound.checked; if(soundOn) ensureAudio(); };
+
+// ====== إعدادات البدء ======
+document.querySelectorAll('input[name=mode]').forEach(r=>{
+  r.onchange = ()=>{
+    mode = r.value;
+    document.getElementById('teamsArea').style.display = (mode==='teams')?'block':'none';
+  };
+});
+
+document.getElementById('btnGo').onclick = ()=>{
+  mode = document.querySelector('input[name=mode]:checked').value;
+  secs = Math.max(10, Math.min(120, parseInt(document.getElementById('secs').value||30)));
+  soundOn = enableSound.checked;
+  if(mode==='teams'){
+    const colors = ['t1','t2','t3','t4'];
+    teams = [...document.querySelectorAll('#teamInputs input')]
+      .map((i,ix)=>({name:i.value.trim(), color:colors[ix] || 't1', score:0}))
+      .filter(t=>t.name).slice(0,4);
+    if(teams.length<2){ alert('الرجاء إدخال اسمين على الأقل للفرق'); return; }
+    buildScoreboard();
+    document.getElementById('teamsPanel').style.display='block';
+  } else {
+    document.getElementById('teamsPanel').style.display='none';
+  }
+  setup.style.display='none';
+  quiz.style.display='block';
+  current = 0;
+  answers.fill(null);
+  render();
+  startTimer();
+};
+
+function buildScoreboard(){
+  const sb = document.getElementById('scoreboard');
+  sb.innerHTML = '';
+  teams.forEach((t, idx)=>{
+    const div = document.createElement('div');
+    div.className = 'team';
+    div.innerHTML = `<strong class="pill ${t.color}">${t.name}</strong> – نقاط: <span id="ts${idx}">${t.score}</span>
+      <div class="controls">
+        <button class="btn secondary" onclick="addPoint(${idx})">+ نقطة</button>
+        <button class="btn ghost" onclick="removePoint(${idx})">-</button>
+      </div>`;
+    sb.appendChild(div);
+  });
+}
+window.addPoint = function(i){ teams[i].score++; document.getElementById('ts'+i).textContent = teams[i].score; beep({type:'correct', vol:0.15}); }
+window.removePoint = function(i){ teams[i].score=Math.max(0,teams[i].score-1); document.getElementById('ts'+i).textContent = teams[i].score; }
+
+function startTimer(){
+  clearInterval(timerId);
+  left = secs;
+  updateTimer();
+  timerId = setInterval(()=>{
+    left--;
+    updateTimer();
+    if(left<=0){
+      clearInterval(timerId);
+      [...optsEl.children].forEach(c=>c.style.pointerEvents='none');
+      btnNext.disabled = false;
+      beep({type:'end'});
+    }
+  },1000);
+}
+function updateTimer(){
+  const mm = String(Math.floor(left/60)).padStart(2,'0');
+  const ss = String(left%60).padStart(2,'0');
+  timerEl.textContent = mm+':'+ss;
+}
+
+function render(){
+  const total = questions.length;
+  qIndex.textContent = `السؤال ${current+1} / ${total}`;
+  const q = questions[current];
+  qEl.textContent = q.q;
+  optsEl.innerHTML = '';
+  manualNote.style.display = q.optional ? 'block' : 'none';
+
+  q.opts.forEach((text, i)=>{
+    const div = document.createElement('div');
+    div.className = 'opt';
+    div.textContent = text;
+    if(answers[current] === i) div.classList.add('selected');
+    div.onclick = ()=>{
+      answers[current] = i;
+      [...optsEl.children].forEach(c=>c.classList.remove('selected','correct','wrong'));
+      div.classList.add('selected');
+      if(questions[current].answer !== null){
+        if(i === questions[current].answer){ div.classList.add('correct'); beep({type:'correct'}); }
+        else { div.classList.add('wrong'); beep({type:'wrong'}); }
+      }
+    };
+    optsEl.appendChild(div);
+  });
+
+  btnPrev.disabled = current===0;
+  btnNext.disabled = current===total-1;
+  const progress = (current)/ (total-1) * 100;
+  bar.style.width = progress + '%';
+
+  [...optsEl.children].forEach(c=>c.style.pointerEvents='auto');
+  startTimer();
+}
+
+btnPrev.onclick = ()=>{ if(current>0){ current--; render(); } };
+btnNext.onclick = ()=>{ if(current<questions.length-1){ current++; render(); } };
+btnSubmit.onclick = showResult;
+
+function scoreSolo(){
+  let s = 0, counted=0;
+  questions.forEach((q, idx)=>{
+    if(q.answer===null) return;
+    if(answers[idx]===q.answer){ s++; }
+    counted++;
+  });
+  return {s, counted};
+}
+
+function showResult(){
+  quiz.style.display='none';
+  result.style.display='block';
+  let text = '';
+  if(mode==='solo'){
+    const {s, counted} = scoreSolo();
+    text = `نتيجتك: ${s} من ${counted} (السؤال 20 اختياري).`;
+  } else {
+    const sorted = [...teams].sort((a,b)=>b.score-a.score);
+    text = 'ترتيب الفرق: ' + sorted.map(t=>`${t.name} (${t.score})`).join(' – ');
+  }
+  document.getElementById('scoreText').textContent = text;
+
+  const rev = document.getElementById('review');
+  rev.innerHTML = '';
+  questions.forEach((q, idx)=>{
+    const wrap = document.createElement('div');
+    wrap.style.margin = '10px 0';
+    const title = document.createElement('div');
+    title.innerHTML = `<strong>${q.q}</strong>`;
+    wrap.appendChild(title);
+    if(mode==='solo'){
+      const yourIdx = answers[idx];
+      const yourText = (yourIdx!==null && q.opts[yourIdx]) ? q.opts[yourIdx] : '—';
+      const your = document.createElement('div');
+      your.textContent = `إجابتك: ${yourText}`;
+      wrap.appendChild(your);
+    }
+    if(q.answer!==null){
+      const corr = document.createElement('div');
+      corr.textContent = `الإجابة الصحيحة: ${q.opts[q.answer]}`;
+      corr.style.color = '#0a7b44';
+      wrap.appendChild(corr);
+    } else {
+      const note = document.createElement('div');
+      note.textContent = 'سؤال اختياري لا يُصحح تلقائيًا.';
+      note.className = 'muted';
+      wrap.appendChild(note);
+    }
+    rev.appendChild(wrap);
+  });
+
+  // CSV
+  const rows = [];
+  if(mode==='solo'){
+    rows.push(['نوع','السؤال','إجابتك','الإجابة الصحيحة']);
+    questions.forEach((q, i)=>{
+      const yourIdx = answers[i];
+      const yourText = (yourIdx!==null && q.opts[yourIdx]) ? q.opts[yourIdx] : '';
+      const corr = (q.answer!==null) ? q.opts[q.answer] : 'اختياري';
+      rows.push(['فردي', q.q, yourText, corr]);
+    });
+  } else {
+    rows.push(['فريق','نقاط']);
+    teams.forEach(t=>rows.push([t.name, t.score]));
+  }
+  const csv = rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.getElementById('btnDownload');
+  a.href = url;
+  a.download = (mode==='solo') ? 'نتائج_المسابقة_فردي.csv' : 'نتائج_الفرق.csv';
+}
+
+document.getElementById('btnRetry').onclick = ()=>{
+  result.style.display='none';
+  setup.style.display='block';
+};
+</script>
+</body>
+</html>
